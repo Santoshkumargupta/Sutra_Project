@@ -1,0 +1,111 @@
+
+
+
+with c2 as (select  a.fyid,
+                   refprogramid,
+                   refactivitycode,
+                   cgsaname,
+                   sourcelevel,
+                   grantlineitem,
+                   isnull(sum(budget / 1), 0)      as budget,
+                   isnull(sum(expenditure / 1), 0) as expenditure
+            from (  select 1 as t,
+			             fyid,
+                         said,
+                         id,
+                         refprogramid,
+                         refactivitycode,
+                         cgsaname,
+                         budget,
+                         sourcelevel,
+                         grantlineitem
+                  from (select m.fyid,
+				               refprogramid,
+                               g.refactivitycode,
+                               g.namenp as cgsaname,
+                               m.said,
+                               d.id,
+                               (tb)     as budget,
+                               d.sourcelevel,
+                               grantlineitem
+                        from awpb_sub_activity as m
+                                 inner join awpb_sub_activity_detail as d on m.said = d.said
+                                 inner join awpb_conditional_grant as g on g.cgsaid = m.igsaid
+
+                        where  m.fyid  between 17 and  21
+                          and m.treasury = 1
+                          and d.sourcelevel = 1
+                        union all
+                        select  fyid,
+						        0      as refprogramid,
+                               code   as refactivitycode,
+                               namenp as cgsaname,
+                               m.said,
+                               d.id,
+                               (tb)   as budget,
+                               d.sourcelevel,
+                               26334  as grantlineitem
+                        from awpb_sub_activity as m
+                         inner join awpb_sub_activity_detail as d on m.said = d.said
+                         where d.revenueitem in (13316, 13317)
+                          and sourcelevel in (1, 2)
+                          and m.fyid between 17 and  21
+                          and m.treasury = 1
+                          and d.sourcelevel = 1) bv   ) as a
+                     left join ( 
+					 select 2 as ids,jm.fyid, subactivityid, subactivitydid, sum(dramount - cramount) as expenditure
+                                from acc_journalmaster (nolock) as jm
+                                         inner join acc_journaldetail (nolock) as jd on jm.jid = jd.journalid
+
+                                where jm.isapproved = 1
+                                  and jd.accounthead in (1001, 1013, 1014, 1026, 1027)
+                                  and jm.fyid between 17 and 21
+                                  and jm.treasury = 1
+                                  and jd.sourcelevelid = 1
+                                group by subactivityid, subactivitydid,jm.fyid  ) as b
+                               on a.said = b.subactivityid and a.id = b.subactivitydid
+            group by a.fyid,refprogramid, refactivitycode, cgsaname, sourcelevel, grantlineitem   
+			
+		
+		
+		),
+
+     c3 as ( select c2.fyid as fyid,
+	               isnull(budgetsubhead, '0')           as budgetsubhead,
+                   isnull(programnameNp, '')            as names,
+                   refactivitycode,
+                   cgsaname,
+                   sourcelevel,
+                   grantlineitem,
+                   isnull(sum(budget), 0)               as budget,
+                   isnull(sum(expenditure), 0)          as expenditure,
+                   isnull(cast(sum(expenditure) / sum((case when budget = 0 then 1 else budget end)) *
+                               100 as numeric(18, 2)),
+                          0)                            as expper,
+                   isnull(sum(budget - expenditure), 0) as balance
+            from awpb_program as b
+                     join c2 on c2.refprogramid = b.programid
+            group by fyid, budgetsubhead, programnameNp, refactivitycode, cgsaname, sourcelevel, grantlineitem
+			
+			)
+		--	select * from c3
+
+select  fyid,
+        budgetsubhead,
+        names,
+       refactivitycode , cgsaname ,
+       sum(budget)      as TotalBudget,
+       sum(expenditure) as TotalExpenditure,
+       sum(expper) Totalexpper,
+       sum(balance) TotalBalance
+from c3
+ group by fyid, budgetsubhead, refactivitycode,names,cgsaname
+
+order by  fyid desc , budgetsubhead  ;
+
+
+
+-- select * from awpb_program
+-- select * from awpb_budget
+-- select * from awpb_budgetdata
+ --select * from awpb_sub_activity

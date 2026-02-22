@@ -1,0 +1,36 @@
+ALTER function [dbo].[revAdvanceDraftCanVoid](@id numeric(18,0))
+returns nvarchar(200)
+as
+begin 
+	declare @ret nvarchar(200)
+	if exists (
+	select * from revAdvanceDraft as a inner join 
+	revJournalMaster as b on a.id=b.rjid and a.id=@id
+	where b.rjournalid=0 and b.narration not like N'%(VOID)' and isnull(a.isvoid,0)=0
+	and a.approved=1
+	)
+	begin
+		set @ret='<span id=''vspn_'+cast(@id as varchar)+'''><a href=''javascript:mkv(`'+cast(@id as varchar)+'`)''>Make Void</a></span>'
+	end
+	else
+	begin
+		set @ret='-'
+	end
+	return @ret
+end
+\
+
+
+
+
+	
+	
+	
+	select * from revAdvanceDraft as a inner join 
+	revJournalMaster as b on a.id=b.rjid and a.id= 24218799256171091
+	where b.rjournalid=0 and b.narration not like N'%(VOID)' and isnull(a.isvoid,0)=0
+	and a.approved=1
+
+	select * from  revJournalMaster where rjid =24218799256171091
+
+	update revJournalMaster set rjournalid = 0  where rjid =24218799256171091
